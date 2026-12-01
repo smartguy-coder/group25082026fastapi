@@ -8,4 +8,4 @@ class User(Base):
     name: Mapped[str]
     email: Mapped[str] = mapped_column(unique=True)
     hashed_password: Mapped[str]
-    # is_admin: Mapped[bool] = mapped_column(nullable=True)
+    is_admin: Mapped[bool] = mapped_column(nullable=True, default=False)

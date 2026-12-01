@@ -27,3 +27,14 @@ async def get_current_user(
         raise HTTPException(detail='User was not found', status_code=status.HTTP_404_NOT_FOUND)
 
     return user
+
+
+async def is_admin_required(
+        user: User = Depends(get_current_user),
+) -> User:
+
+    if not user.is_admin:
+        raise HTTPException(detail='Admin permissions required', status_code=status.HTTP_403_FORBIDDEN)
+
+    return user
+

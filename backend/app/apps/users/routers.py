@@ -2,10 +2,11 @@ from fastapi import APIRouter, status, Depends, Request, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.auth.dependencies import get_current_user
+from apps.core.schemas import IdSchema
 from apps.dependencies.database import get_async_session
 from apps.users.crud import user_manager
 from apps.users.models import User
-from apps.users.schemas import CreateUserSchema, UserBaseSchema, IdSchema, UserInfoSchema
+from apps.users.schemas import CreateUserSchema, UserBaseSchema, UserInfoSchema
 from utils.bs_logging import logger
 
 router_users = APIRouter()
