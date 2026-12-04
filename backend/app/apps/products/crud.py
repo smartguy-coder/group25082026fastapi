@@ -7,7 +7,7 @@ from apps.core.queries import SearchParams, SortEnum
 from apps.products.models import Category
 from apps.products.schemas import CategoryCreateSchema, CategoryPaginatedResponseSchema
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select, asc, desc, func
+from sqlalchemy import select, asc, desc, func, or_, and_
 
 
 class CategoryDBManager:
@@ -36,7 +36,16 @@ class CategoryDBManager:
         query = select(Category)
         count_query = select(func.count()).select_from(Category)
 
-
+        if params.q:
+            fields = [Category.name]
+            words = [word for word in params.q.split() if len(word) >1][:5]
+            # where (field1 ilike '1' and field1 ilike '2')  or  (field2 ilike '1' and field2 ilike '2')
+            search_condition = or_(
+                and_(*(search_field.icontains(word) for word in words))
+                for search_field in fields
+            )
+            query = query.filter(search_condition)
+            count_query = count_query.filter(search_condition)
 
 
         sort_direction = asc(Category.id) if params.sort_direction == SortEnum.ASC else desc(Category.id)
