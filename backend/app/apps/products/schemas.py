@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
+from apps.core.queries import PaginatedResponseSchema
 from apps.core.schemas import IdSchema
 
 
@@ -8,5 +9,7 @@ class CategoryCreateSchema(BaseModel):
 
 
 class CategoryDetailsSchema(CategoryCreateSchema, IdSchema):
-    pass
+    model_config = ConfigDict(from_attributes=True)
 
+class CategoryPaginatedResponseSchema(PaginatedResponseSchema):
+    items: list[CategoryDetailsSchema]

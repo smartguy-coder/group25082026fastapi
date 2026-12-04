@@ -1,14 +1,13 @@
+from math import ceil
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
-from apps.core.queries import SearchParams
-from apps.core.security import PasswordHandler
+from apps.core.queries import SearchParams, SortEnum
 from apps.products.models import Category
-from apps.products.schemas import CategoryCreateSchema
-from apps.users.models import User
-from apps.users.schemas import CreateUserSchema
+from apps.products.schemas import CategoryCreateSchema, CategoryPaginatedResponseSchema
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select
+from sqlalchemy import select, asc, desc, func
 
 
 class CategoryDBManager:
@@ -33,11 +32,34 @@ class CategoryDBManager:
         result = await session.execute(query)
         return result.scalar_one_or_none()
 
-    async def get_categories(self, params: SearchParams, session: AsyncSession) -> list[Category]:
-
-
+    async def get_categories(self, params: SearchParams, session: AsyncSession) -> CategoryPaginatedResponseSchema:
         query = select(Category)
+        count_query = select(func.count()).select_from(Category)
+
+
+
+
+        sort_direction = asc(Category.id) if params.sort_direction == SortEnum.ASC else desc(Category.id)
+        query = query.order_by(sort_direction)
+
+        offset = (params.page - 1) * params.limit
+        query = query.offset(offset)
+
+        query = query.limit(params.limit)
+
+
         result = await session.execute(query)
-        return result.scalar_one_or_none()
+        items = result.scalars()
+
+        count_result = await session.execute(count_query)
+        total_count: int = count_result.scalar()
+
+        return CategoryPaginatedResponseSchema(
+            items=items,
+            total=total_count,
+            page=params.page,
+            limit=params.limit,
+            pages=ceil(total_count/params.limit),
+        )
 
 category_manager = CategoryDBManager()

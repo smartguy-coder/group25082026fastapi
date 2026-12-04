@@ -5,11 +5,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 from apps.auth.dependencies import get_current_user, is_admin_required
-from apps.core.queries import SearchParams
+from apps.core.queries import SearchParams, PaginatedResponseSchema
 from apps.core.schemas import IdSchema
 from apps.dependencies.database import get_async_session
 from apps.products.crud import category_manager
-from apps.products.schemas import CategoryCreateSchema, CategoryDetailsSchema
+from apps.products.schemas import CategoryCreateSchema, CategoryDetailsSchema, CategoryPaginatedResponseSchema
 
 router_categories = APIRouter()
 
@@ -42,10 +42,10 @@ async def get_category(
 async def get_categories(
         params: Annotated[SearchParams, Depends()],
         session: AsyncSession = Depends(get_async_session)
-) -> CategoryDetailsSchema:
-    category = await category_manager.get_category_by_id(1, session)
+) -> CategoryPaginatedResponseSchema:
+    categories = await category_manager.get_categories(params, session)
 
 
-    return category
+    return categories
 
 
