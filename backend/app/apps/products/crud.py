@@ -1,0 +1,74 @@
+from math import ceil
+
+from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import HTTPException, status
+
+from apps.core.queries import SearchParams, SortEnum
+from apps.products.models import Category
+from apps.products.schemas import CategoryCreateSchema, CategoryPaginatedResponseSchema
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select, asc, desc, func, or_, and_
+
+
+class CategoryDBManager:
+
+    async def create_category(self, new_category: CategoryCreateSchema, session: AsyncSession) -> Category:
+
+        category = Category(
+            name=new_category.name,
+        )
+        session.add(category)
+        try:
+            await session.commit()
+            return category
+        except IntegrityError:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f'category with name {category.name} already exists'
+            )
+
+    async def get_category_by_id(self, category_id: int, session: AsyncSession) -> Category | None:
+        query = select(Category).filter_by(id=category_id)
+        result = await session.execute(query)
+        return result.scalar_one_or_none()
+
+    async def get_categories(self, params: SearchParams, session: AsyncSession) -> CategoryPaginatedResponseSchema:
+        query = select(Category)
+        count_query = select(func.count()).select_from(Category)
+
+        if params.q:
+            fields = [Category.name]
+            words = [word for word in params.q.split() if len(word) >1][:5]
+            # where (field1 ilike '1' and field1 ilike '2')  or  (field2 ilike '1' and field2 ilike '2')
+            search_condition = or_(
+                and_(*(search_field.icontains(word) for word in words))
+                for search_field in fields
+            )
+            query = query.filter(search_condition)
+            count_query = count_query.filter(search_condition)
+
+
+        sort_direction = asc(Category.id) if params.sort_direction == SortEnum.ASC else desc(Category.id)
+        query = query.order_by(sort_direction)
+
+        offset = (params.page - 1) * params.limit
+        query = query.offset(offset)
+
+        query = query.limit(params.limit)
+
+
+        result = await session.execute(query)
+        items = result.scalars()
+
+        count_result = await session.execute(count_query)
+        total_count: int = count_result.scalar()
+
+        return CategoryPaginatedResponseSchema(
+            items=items,
+            total=total_count,
+            page=params.page,
+            limit=params.limit,
+            pages=ceil(total_count/params.limit),
+        )
+
+category_manager = CategoryDBManager()
