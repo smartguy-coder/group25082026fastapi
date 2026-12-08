@@ -5,14 +5,14 @@ from fastapi import HTTPException, status
 
 from apps.core.queries import SearchParams, SortEnum
 from apps.products.models import Category
-from apps.products.schemas import CategoryCreateSchema, CategoryPaginatedResponseSchema
+from apps.products.schemas import CategoryCreateUpdateSchema, CategoryPaginatedResponseSchema
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select, asc, desc, func, or_, and_
+from sqlalchemy import select, asc, desc, func, or_, and_, exists, delete, update
 
 
 class CategoryDBManager:
 
-    async def create_category(self, new_category: CategoryCreateSchema, session: AsyncSession) -> Category:
+    async def create_category(self, new_category: CategoryCreateUpdateSchema, session: AsyncSession) -> Category:
 
         category = Category(
             name=new_category.name,
@@ -31,6 +31,29 @@ class CategoryDBManager:
         query = select(Category).filter_by(id=category_id)
         result = await session.execute(query)
         return result.scalar_one_or_none()
+
+
+    async def update_category(self, category: Category, data: CategoryCreateUpdateSchema, session: AsyncSession) -> Category:
+        data_to_update = {
+            "name": data.name
+        }
+        query = update(Category).where(Category.id==category.id).values(**data_to_update)
+        await session.execute(query)
+        await session.commit()
+        return category
+
+    async def is_category_exists(self, category_id: int, session: AsyncSession) -> bool:
+        query = select(
+            exists().where(Category.id == category_id)
+        )
+
+        result = await session.execute(query)
+        return bool(result.scalar())
+
+    async def delete_category(self, category_id: int, session: AsyncSession) -> None:
+        query = delete(Category).where(Category.id == category_id)
+        await session.execute(query)
+        await session.commit()
 
     async def get_categories(self, params: SearchParams, session: AsyncSession) -> CategoryPaginatedResponseSchema:
         query = select(Category)
