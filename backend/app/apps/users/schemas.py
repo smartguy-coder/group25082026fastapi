@@ -12,8 +12,7 @@ class UserBaseSchema(BaseModel):
     name: str = Field(min_length=1, max_length=50, examples=['casper'])
 
 
-class IdSchema(BaseModel):
-    id: int = Field(gt=0, examples=[123, 5, 9])
+
 
 
 class CreateUserSchema(UserPasswordSchema, UserBaseSchema):
