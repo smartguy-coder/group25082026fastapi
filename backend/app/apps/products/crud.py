@@ -1,10 +1,11 @@
+import uuid
 from math import ceil
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 
 from apps.core.queries import SearchParams, SortEnum
-from apps.products.models import Category
+from apps.products.models import Category, Product
 from apps.products.schemas import CategoryCreateUpdateSchema, CategoryPaginatedResponseSchema
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select, asc, desc, func, or_, and_, exists, delete, update
@@ -94,4 +95,37 @@ class CategoryDBManager:
             pages=ceil(total_count/params.limit),
         )
 
+class ProductDBManager:
+
+    async def create_product(
+        self,
+        title: str,
+        description: str,
+        price: float,
+        category_id: int,
+        images_urls: list[str],
+        product_uuid: uuid.UUID,
+        session: AsyncSession
+    ) -> Product:
+
+        product = Product(
+            title=title.strip(),
+            description=description.strip(),
+            price=price,
+            images=images_urls,
+            category_id=category_id,
+            product_uuid=product_uuid
+        )
+        session.add(product)
+        try:
+            await session.commit()
+            return product
+        except IntegrityError as e:
+            print(e)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f'product with title {product.title} already exists'
+            )
+
 category_manager = CategoryDBManager()
+product_manager = ProductDBManager()

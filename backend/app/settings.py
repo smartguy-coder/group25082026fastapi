@@ -39,12 +39,21 @@ class RedisSettings(BaseSettings):
     REDIS_HOST: str
 
 
+class S3(BaseSettings):
+    # S3-compatible storage. Generate a credential to fill in the key ID + secret.
+    AWS_ENDPOINT_URL_S3: str
+    AWS_ACCESS_KEY_ID: str
+    AWS_SECRET_ACCESS_KEY: str
+    AWS_REGION: str
+
+
 class Settings(
     CoreSettings,
     BetterStackSettings,
     PostgreSQLSettings,
     JWTSettings,
     RedisSettings,
+    S3,
 ):
     pass
 
