@@ -1,6 +1,7 @@
 from typing import Annotated
+from uuid import uuid4
 
-from fastapi import APIRouter, status, Depends, Request, HTTPException, Path
+from fastapi import APIRouter, status, Depends, Request, HTTPException, Path, Form, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -8,10 +9,63 @@ from apps.auth.dependencies import get_current_user, is_admin_required
 from apps.core.queries import SearchParams, PaginatedResponseSchema
 from apps.core.schemas import IdSchema
 from apps.dependencies.database import get_async_session
-from apps.products.crud import category_manager
-from apps.products.schemas import CategoryCreateUpdateSchema, CategoryDetailsUpdateSchema, CategoryPaginatedResponseSchema
+from apps.products.crud import category_manager, product_manager
+from apps.products.schemas import CategoryCreateUpdateSchema, CategoryDetailsUpdateSchema, \
+    CategoryPaginatedResponseSchema, ProductSchema
+from utils.s3 import s3_storage
 
 router_categories = APIRouter()
+router_products = APIRouter()
+
+
+@router_products.post('/create', status_code=status.HTTP_201_CREATED, dependencies=[Depends(is_admin_required)])
+async def create_product(
+        title: str = Form(min_length=3, max_length=150, examples=['KitKat']),
+        description: str = Form(default='', max_length=2048, examples=['super sweet']),
+        price: float = Form(gt=0),
+        category_id: int = Form(gt=0),
+        image1: UploadFile = File(),
+        image2: UploadFile = File(default=None),
+        image3: UploadFile = File(default=None),
+        session: AsyncSession = Depends(get_async_session)
+) -> ProductSchema:
+    if image1.content_type not in {"image/png"}:
+        raise HTTPException(detail='Invalid image format', status_code=status.HTTP_400_BAD_REQUEST)
+    if image2 and image2.content_type not in {"image/png"}:
+        raise HTTPException(detail='Invalid image format', status_code=status.HTTP_400_BAD_REQUEST)
+    if image3 and image3.content_type not in {"image/png"}:
+        raise HTTPException(detail='Invalid image format', status_code=status.HTTP_400_BAD_REQUEST)
+
+    is_category_exists = await category_manager.is_category_exists(category_id, session)
+    if not is_category_exists:
+        raise HTTPException(detail='category was not found', status_code=status.HTTP_400_BAD_REQUEST)
+
+    images = [image1, image2, image3]
+    images = [img for img in images if img]
+
+    product_uuid = uuid4()
+
+    urls = await s3_storage.upload_files(images, uuid_data=product_uuid)
+
+    product = await product_manager.create_product(
+        title=title,
+        description=description.strip(),
+        price=price,
+        category_id=category_id,
+        images_urls=urls,
+        product_uuid=product_uuid,
+        session=session,
+    )
+    return product
+
+
+
+
+
+
+
+
+
 
 
 @router_categories.post('/create', status_code=status.HTTP_201_CREATED, dependencies=[Depends(is_admin_required)])

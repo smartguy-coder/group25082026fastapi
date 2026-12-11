@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from apps.auth.routers import router_auth
-from apps.products.routers import router_categories
+from apps.products.routers import router_categories, router_products
 from settings import settings
 from apps.users.routers import router_users
 import sentry_sdk
@@ -21,6 +21,7 @@ def get_application() -> FastAPI:
     _app.include_router(router_users, prefix='/users', tags=['Users'])
     _app.include_router(router_auth, prefix='/auth', tags=['Authentification'])
     _app.include_router(router_categories, prefix='/categories', tags=['Category', "Products"])
+    _app.include_router(router_products, prefix='/products', tags=["Products"])
 
     return _app
 
