@@ -3,12 +3,36 @@
 
 {% block content %}
 
-46546644
-kkkkkkkkkkkkkkkkk
-{{ my_data }}
+<div class="container">
+
+  <div class="row row-cols-4">
+
+      {% for product in products['items'] * 4 %}
+
+            <div class="col mt-4">
+                  <div class="card" style="width: 18rem;">
+                <img src="{{ product.images.0 }}" class="card-img-top" alt="...">
+                <div class="card-body">
+                  <h5 class="card-title">{{ product.title }}</h5>
+                  <h6 class="card-title">Ціна {{ product.price }}</h6>
+                  <p class="card-text">{{ product.description| truncate(30, False, '...') }}</p>
+                  <a href="{{ url_for('product_detail', product_uuid=product.product_uuid) }}" class="btn btn-primary">Деталізація</a>
+                </div>
+              </div>
+
+            </div>
 
 
-data_from_form = {{ data_from_form }}
+
+  {% endfor %}
+  </div>
+
+
+
+</div>
+
+
+
 {% endblock %}
 
 

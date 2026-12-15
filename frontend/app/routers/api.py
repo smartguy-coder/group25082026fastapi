@@ -54,3 +54,24 @@ async def get_new_token_pair(refresh_token: str) -> dict:
         print(response.content)
 
         return response.json()
+
+async def get_products(q: str) -> list:
+    async with httpx.AsyncClient() as client:
+        params = {
+            'q': q,
+            'limit': 8
+        }
+        response = await client.get(
+            f'{settings.BACKEND_HOST}/api/products/',
+            params=params
+        )
+
+        return response.json()
+
+async def get_product(product_uuid: str) -> dict:
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f'{settings.BACKEND_HOST}/api/products/{product_uuid}',
+        )
+
+        return response.json()

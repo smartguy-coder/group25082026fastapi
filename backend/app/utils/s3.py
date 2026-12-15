@@ -1,6 +1,6 @@
 import aioboto3
 import asyncio
-from fastapi import APIRouter, status, Depends, Request, HTTPException, Path, Form, UploadFile, File
+from fastapi import UploadFile
 from settings import settings
 
 
