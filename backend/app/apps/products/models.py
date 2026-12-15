@@ -14,7 +14,7 @@ class Category(Base):
     name: Mapped[str] = mapped_column(unique=True)
     updated_at: Mapped[datetime] = mapped_column(default=func.now(), onupdate=func.now())
 
-    # products = relationship("Product", back_populates='category')
+    products = relationship("Product", back_populates='category', lazy='selectin')
 
     def __str__(self) -> str:
         return f"<#id={self.id} - name={self.name}>"
@@ -34,7 +34,7 @@ class Product(Base):
     )
     product_uuid: Mapped[uuid.UUID] = mapped_column(unique=True)
 
-    # category = relationship('Category', back_populates='products')
+    category = relationship('Category', back_populates='products', lazy='selectin')
 
     def __str__(self) -> str:
         return f"<Product #id={self.id} - title={self.title} - price {self.price}>"

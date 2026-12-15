@@ -25,3 +25,12 @@ class ProductSchema(IdSchema):
     images: list[str]
     product_uuid: uuid.UUID
     created_at: datetime.datetime
+
+
+class ProductWithCategorySchema(ProductSchema):
+    model_config = ConfigDict(from_attributes=True)
+    category: CategoryDetailsUpdateSchema
+
+
+class ProductPaginatedResponseSchema(PaginatedResponseSchema):
+    items: list[ProductWithCategorySchema]

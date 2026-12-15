@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request, Form, status, Depends
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from routers.api import register_user, login_user
+from routers.api import register_user, login_user, get_products, get_product
 from routers.dependencies import get_current_user
 from routers.utils import set_cookies, delete_cookies
 
@@ -12,16 +12,29 @@ templates = Jinja2Templates(directory='templates')
 
 
 @router.get("/")
-async def index(request: Request, data_from_form: str = '', user_and_tokens: dict = Depends(get_current_user)):
+async def index(request: Request, q: str = '', user_and_tokens: dict = Depends(get_current_user)):
     # print(request.__dict__)
     context = {
-        'my_data': 9999999999999999,
         "page_title": 'main page',
-        'data_from_form': data_from_form,
-        'user': user_and_tokens
+        'user': user_and_tokens,
+        "products": await get_products(q)
     }
 
     response = templates.TemplateResponse(request=request, name='index.html', context=context)
+    set_cookies(response, user_and_tokens)
+    return response
+
+
+@router.get("/{product_uuid}")
+async def product_detail(request: Request, product_uuid: str, user_and_tokens: dict = Depends(get_current_user)):
+    product = await get_product(product_uuid)
+    context = {
+        "page_title": f'Товар {product["title"]}',
+        'user': user_and_tokens,
+        "product": product
+    }
+
+    response = templates.TemplateResponse(request=request, name='product_details.html', context=context)
     set_cookies(response, user_and_tokens)
     return response
 

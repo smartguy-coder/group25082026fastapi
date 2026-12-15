@@ -1,5 +1,5 @@
 from typing import Annotated
-from uuid import uuid4
+from uuid import uuid4, UUID
 
 from fastapi import APIRouter, status, Depends, Request, HTTPException, Path, Form, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +11,7 @@ from apps.core.schemas import IdSchema
 from apps.dependencies.database import get_async_session
 from apps.products.crud import category_manager, product_manager
 from apps.products.schemas import CategoryCreateUpdateSchema, CategoryDetailsUpdateSchema, \
-    CategoryPaginatedResponseSchema, ProductSchema
+    CategoryPaginatedResponseSchema, ProductSchema, ProductPaginatedResponseSchema, ProductWithCategorySchema
 from utils.s3 import s3_storage
 
 router_categories = APIRouter()
@@ -29,11 +29,11 @@ async def create_product(
         image3: UploadFile = File(default=None),
         session: AsyncSession = Depends(get_async_session)
 ) -> ProductSchema:
-    if image1.content_type not in {"image/png"}:
+    if image1.content_type not in {"image/png", "image/jpeg", "image/jpg"}:
         raise HTTPException(detail='Invalid image format', status_code=status.HTTP_400_BAD_REQUEST)
-    if image2 and image2.content_type not in {"image/png"}:
+    if image2 and image2.content_type not in {"image/png", "image/jpeg", "image/jpg"}:
         raise HTTPException(detail='Invalid image format', status_code=status.HTTP_400_BAD_REQUEST)
-    if image3 and image3.content_type not in {"image/png"}:
+    if image3 and image3.content_type not in {"image/png", "image/jpeg", "image/jpg"}:
         raise HTTPException(detail='Invalid image format', status_code=status.HTTP_400_BAD_REQUEST)
 
     is_category_exists = await category_manager.is_category_exists(category_id, session)
@@ -59,13 +59,25 @@ async def create_product(
     return product
 
 
+@router_products.get('/')
+async def get_products(
+        params: Annotated[SearchParams, Depends()],
+        session: AsyncSession = Depends(get_async_session)
+) -> ProductPaginatedResponseSchema:
+    products = await product_manager.get_products(params, session)
+    return products
 
 
+@router_products.get('/{uuid}')
+async def get_product(
+        product_uuid: UUID = Path(description='product uuid', alias="uuid"),
+        session: AsyncSession = Depends(get_async_session)
+) -> ProductWithCategorySchema:
+    product = await product_manager.get_product_by_uuid(product_uuid, session)
+    if not product:
+        raise HTTPException(detail='product was not found', status_code=status.HTTP_404_NOT_FOUND)
 
-
-
-
-
+    return product
 
 
 @router_categories.post('/create', status_code=status.HTTP_201_CREATED, dependencies=[Depends(is_admin_required)])
