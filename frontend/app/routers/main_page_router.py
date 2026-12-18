@@ -25,20 +25,6 @@ async def index(request: Request, q: str = '', user_and_tokens: dict = Depends(g
     return response
 
 
-@router.get("/{product_uuid}")
-async def product_detail(request: Request, product_uuid: str, user_and_tokens: dict = Depends(get_current_user)):
-    product = await get_product(product_uuid)
-    context = {
-        "page_title": f'Товар {product["title"]}',
-        'user': user_and_tokens,
-        "product": product
-    }
-
-    response = templates.TemplateResponse(request=request, name='product_details.html', context=context)
-    set_cookies(response, user_and_tokens)
-    return response
-
-
 @router.post("/register")
 @router.get("/register")
 async def register(request: Request, email: str = Form(""), name: str = Form(""), password: str = Form("")):
@@ -58,7 +44,7 @@ async def register(request: Request, email: str = Form(""), name: str = Form("")
         login_response = await login_user(email=email, password=password)
         tokens = login_response.json()
 
-        redirect_response =  RedirectResponse(request.url_for("index"), status_code=status.HTTP_303_SEE_OTHER)
+        redirect_response = RedirectResponse(request.url_for("index"), status_code=status.HTTP_303_SEE_OTHER)
         set_cookies(redirect_response, tokens)
         return redirect_response
 
@@ -66,7 +52,6 @@ async def register(request: Request, email: str = Form(""), name: str = Form("")
         context['name'] = name
         context['email'] = email
         context['error_msg'] = "Користувач з даним email вже зареєстрований. Перевірте дані та спробуйте знову"
-
 
         response = templates.TemplateResponse(request=request, name='register.html', context=context, status_code=400)
         return response
@@ -94,7 +79,6 @@ async def login_post(request: Request, email: str = Form(), password: str = Form
 
 @router.get("/login")
 async def login(request: Request):
-
     context = {
         "page_title": 'login'
     }
@@ -105,7 +89,20 @@ async def login(request: Request):
 
 @router.get("/logout")
 async def logout(request: Request):
-
-    redirect_response =  RedirectResponse(request.url_for("index"), status_code=status.HTTP_303_SEE_OTHER)
+    redirect_response = RedirectResponse(request.url_for("index"), status_code=status.HTTP_303_SEE_OTHER)
     delete_cookies(redirect_response)
     return redirect_response
+
+
+@router.get("/{product_uuid}")
+async def product_detail(request: Request, product_uuid: str, user_and_tokens: dict = Depends(get_current_user)):
+    product = await get_product(product_uuid)
+    context = {
+        "page_title": f'Товар {product["title"]}',
+        'user': user_and_tokens,
+        "product": product
+    }
+
+    response = templates.TemplateResponse(request=request, name='product_details.html', context=context)
+    set_cookies(response, user_and_tokens)
+    return response
